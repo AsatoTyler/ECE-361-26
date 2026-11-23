@@ -1,0 +1,5 @@
+- **Tools used:** Gemini
+- **For what:** Used to port `BinarySearchTree.c` into the opaque `bst` ADT (`bst.h`, `bst.c`), write the `tests/test_bst.c` unit test suite, implement `treestats.c`, format the `Makefile`, and structure `README.md`.
+**Debugging runtime errors:** Assisted in isolating the top of the UndefinedBehaviorSanitizer output for the Part 2 crash test. When the full sanitizer stack trace and register dump scrolled past the top of the terminal, the AI provided the `2>&1 | head -n 6` command to capture the exact first error line (`bst.c:103:19: runtime error: member access within null pointer of type 'struct node'`).
+- **One thing a model got wrong:**
+When providing the initial GCC compilation command for Part 2, the AI defaulted to `-std=c17` instead of `-std=c11`. This had to be explicitly noted so that the `Makefile` was generated with `-std=c11` as required.
