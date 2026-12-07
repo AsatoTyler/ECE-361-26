@@ -1,82 +1,97 @@
 #include "scenario.h"
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
-int scenario_load(scenario_t *s, const char *filename) {
-    FILE *f = fopen(filename, "r");
-    if (!f) return 1;
+static int is_blank_or_comment(const char *s) {
+    while (*s != '\0' && isspace((unsigned char)*s)) {
+        s++;
+    }
+    return (*s == '\0' || *s == '#');
+}
 
-    char buffer[256];
-    int file_line_num = 0;
-    int has_start = 0;
-    s->count = 0;
-    uint32_t last_tick = 0;
+int scenario_load(const char *filename, scenario_t *sc) {
+    if (filename == NULL || sc == NULL) {
+        return -1;
+    }
 
-    while (fgets(buffer, sizeof(buffer), f)) {
-        file_line_num++;
-        
-        // Skip leading whitespace to check for comments or blank lines[cite: 1, 2]
-        char *ptr = buffer;
-        while (*ptr == ' ' || *ptr == '\t') ptr++;
-        if (*ptr == '#' || *ptr == '\n' || *ptr == '\r' || *ptr == '\0') {
+    FILE *fp = fopen(filename, "r");
+    if (fp == NULL) {
+        return -1;
+    }
+
+    sc->start_time = 0;
+    sc->count = 0;
+
+    char buf[256];
+    int line_num = 0;
+    int got_start = 0;
+
+    while (fgets(buf, sizeof(buf), fp) != NULL) {
+        line_num++;
+        if (is_blank_or_comment(buf)) {
             continue;
         }
 
-        // Check for start line[cite: 1]
-        if (!has_start) {
-            long long start_val;
-            if (sscanf(ptr, "start %lld", &start_val) == 1) {
-                s->start_time = (time_t)start_val;
-                has_start = 1;
-                continue;
-            } else {
-                fclose(f);
-                return file_line_num; // Missing or malformed start line[cite: 2]
+        if (!got_start) {
+            long long ts = 0;
+            if (sscanf(buf, "start %lld", &ts) != 1) {
+                fclose(fp);
+                return line_num;
             }
+            sc->start_time = (time_t)ts;
+            got_start = 1;
+            continue;
         }
 
-        // Parse tick, temp, rh, switches (hex)[cite: 1]
-        if (s->count >= 1000) {
-            fclose(f);
-            return file_line_num;
+        if (sc->count >= SCENARIO_MAX_LINES) {
+            fclose(fp);
+            return line_num;
         }
 
-        scenario_line_t *line = &s->lines[s->count];
-        if (sscanf(ptr, "%u %f %f %x", &line->tick, &line->temp, &line->rh, &line->switches) != 4) {
-            fclose(f);
-            return file_line_num; // Missing field[cite: 2]
+        int tick = 0;
+        float temp = 0.0f;
+        float rh = 0.0f;
+        unsigned int sw = 0;
+
+        if (sscanf(buf, "%d %f %f %x", &tick, &temp, &rh, &sw) != 4) {
+            fclose(fp);
+            return line_num;
         }
 
-        // Ticks must be increasing[cite: 1, 2]
-        if (s->count > 0 && line->tick <= last_tick) {
-            fclose(f);
-            return file_line_num; 
+        if (tick < 0 || (sc->count > 0 && tick <= sc->lines[sc->count - 1].tick)) {
+            fclose(fp);
+            return line_num;
         }
-        
-        last_tick = line->tick;
-        s->count++;
+
+        sc->lines[sc->count].tick = tick;
+        sc->lines[sc->count].temp_c = temp;
+        sc->lines[sc->count].rh_pct = rh;
+        sc->lines[sc->count].switches = (uint32_t)sw;
+        sc->count++;
     }
 
-    fclose(f);
-    
-    // Fail if no start line was found[cite: 2]
-    if (!has_start) return 1; 
-    
-    return 0; // Success[cite: 1]
+    fclose(fp);
+
+    if (!got_start || sc->count == 0) {
+        return (line_num > 0) ? line_num : 1;
+    }
+
+    return 0;
 }
 
-scenario_line_t scenario_get_line(const scenario_t *s, uint32_t tick) {
-    scenario_line_t active_line = {0};
-    if (s->count == 0) return active_line;
+const scenario_line_t *scenario_at(const scenario_t *sc, int tick) {
+    if (sc == NULL || sc->count == 0) {
+        return NULL;
+    }
 
-    // Values hold between lines, so find the latest line that is <= current tick[cite: 1]
-    active_line = s->lines[0];
-    for (int i = 1; i < s->count; i++) {
-        if (s->lines[i].tick <= tick) {
-            active_line = s->lines[i];
+    const scenario_line_t *active = NULL;
+    for (int i = 0; i < sc->count; i++) {
+        if (sc->lines[i].tick <= tick) {
+            active = &sc->lines[i];
         } else {
             break;
         }
     }
-    return active_line;
+    return active;
 }
