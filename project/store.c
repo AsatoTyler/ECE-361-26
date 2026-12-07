@@ -1,107 +1,152 @@
 #include "store.h"
-#include <stddef.h>
+#include <stdlib.h>
 
-// Define a reasonable maximum for the static array implementation since malloc is introduced in week 7[cite: 10, 11].
-#define STORE_MAX 256 
-
-// The concrete struct hidden from the rest of the program[cite: 7, 11].
-struct store {
-    record_t records[STORE_MAX];
-    int count;
+struct node {
+    record_t rec;
+    struct node *left;
+    struct node *right;
 };
 
-// Internal static instance to avoid malloc[cite: 10].
-static struct store instance;
-static int in_use = 0;
+struct store {
+    struct node *root;
+    size_t count;
+};
 
-// Compares two records based on relative humidity quantized to 1%[cite: 7].
-// Returns < 0 if a < b, 0 if equal, > 0 if a > b.
-int record_compare(const record_t *a, const record_t *b) {
-    int rh_a = (int)a->reading.rh_pct;
-    int rh_b = (int)b->reading.rh_pct;
-    
-    if (rh_a != rh_b) {
-        return rh_a - rh_b;
+static int key_rh(float rh_pct) {
+    return (int)rh_pct;
+}
+
+static void free_nodes(struct node *n) {
+    if (n == NULL) {
+        return;
     }
-    
-    // Tie-breaker for duplicates: chronological order using the timestamp[cite: 7].
-    if (a->reading.timestamp != b->reading.timestamp) {
-        return (a->reading.timestamp < b->reading.timestamp) ? -1 : 1;
+    free_nodes(n->left);
+    free_nodes(n->right);
+    free(n);
+}
+
+static void walk_inorder(const struct node *n,
+                         void (*callback)(const record_t *, void *),
+                         void *ctx) {
+    if (n == NULL) {
+        return;
     }
-    return 0;
+    walk_inorder(n->left, callback, ctx);
+    callback(&n->rec, ctx);
+    walk_inorder(n->right, callback, ctx);
+}
+
+static size_t node_height(const struct node *n) {
+    if (n == NULL) {
+        return 0;
+    }
+    size_t lh = node_height(n->left);
+    size_t rh = node_height(n->right);
+    return 1 + (lh > rh ? lh : rh);
 }
 
 store_t *store_create(void) {
-    if (in_use) {
-        return NULL; 
+    store_t *s = malloc(sizeof(store_t));
+    if (s == NULL) {
+        return NULL;
     }
-    in_use = 1;
-    instance.count = 0;
-    return &instance;
+    s->root = NULL;
+    s->count = 0;
+    return s;
 }
 
 void store_destroy(store_t *s) {
-    if (s == &instance) {
-        in_use = 0;
+    if (s == NULL) {
+        return;
     }
+    free_nodes(s->root);
+    free(s);
 }
 
 int store_insert(store_t *s, const record_t *rec) {
-    if (s == NULL || rec == NULL || s->count >= STORE_MAX) {
+    if (s == NULL || rec == NULL) {
         return -1;
     }
 
-    // Find the correct insertion point to keep the array sorted[cite: 10, 11].
-    int i = 0;
-    while (i < s->count && record_compare(&s->records[i], rec) < 0) {
-        i++;
+    struct node *fresh = malloc(sizeof(struct node));
+    if (fresh == NULL) {
+        return -1;
+    }
+    fresh->rec = *rec;
+    fresh->left = NULL;
+    fresh->right = NULL;
+
+    if (s->root == NULL) {
+        s->root = fresh;
+        s->count++;
+        return 0;
     }
 
-    // Shift later entries up by one to make room for the new record[cite: 10, 11].
-    for (int j = s->count; j > i; j--) {
-        s->records[j] = s->records[j - 1];
+    int k = key_rh(rec->reading.rh_pct);
+    struct node *cur = s->root;
+
+    for (;;) {
+        if (k < key_rh(cur->rec.reading.rh_pct)) {
+            if (cur->left == NULL) {
+                cur->left = fresh;
+                break;
+            }
+            cur = cur->left;
+        } else {
+            // Equal or greater keys go right
+            if (cur->right == NULL) {
+                cur->right = fresh;
+                break;
+            }
+            cur = cur->right;
+        }
     }
 
-    s->records[i] = *rec;
     s->count++;
-    
     return 0;
 }
 
 const record_t *store_find_by_key(const store_t *s, float rh_target) {
-    if (s == NULL || s->count == 0) {
+    if (s == NULL) {
         return NULL;
     }
 
-    int target_quantized = (int)rh_target;
+    int target = key_rh(rh_target);
+    const struct node *cur = s->root;
 
-    // Linear search is sufficient for this temporary array implementation[cite: 11].
-    for (int i = 0; i < s->count; i++) {
-        if ((int)s->records[i].reading.rh_pct == target_quantized) {
-            return &s->records[i];
+    while (cur != NULL) {
+        int cur_k = key_rh(cur->rec.reading.rh_pct);
+        if (target == cur_k) {
+            return &cur->rec;
+        } else if (target < cur_k) {
+            cur = cur->left;
+        } else {
+            cur = cur->right;
         }
     }
+
     return NULL;
 }
 
-void store_walk(const store_t *s, void (*callback)(const record_t *)) {
+void store_walk(const store_t *s,
+                void (*callback)(const record_t *, void *),
+                void *ctx) {
     if (s == NULL || callback == NULL) {
         return;
     }
-    
-    // In-order walk is just iterating from start to finish on a sorted array[cite: 7, 11].
-    for (int i = 0; i < s->count; i++) {
-        callback(&s->records[i]);
-    }
+    walk_inorder(s->root, callback, ctx);
 }
 
-int store_count(const store_t *s) {
-    if (s == NULL) return 0;
+size_t store_count(const store_t *s) {
+    if (s == NULL) {
+        return 0;
+    }
     return s->count;
 }
 
-int store_height(const store_t *s) {
-    (void)s; // Suppress unused warning
-    // Return 0 for now; height will be properly implemented when replaced by a binary search tree in week 8[cite: 7, 11].
-    return 0; 
+size_t store_height(const store_t *s) {
+    if (s == NULL) {
+        return 0;
+    }
+    return node_height(s->root);
 }

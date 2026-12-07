@@ -1,23 +1,46 @@
 #ifndef STORE_H
 #define STORE_H
-// A binary search key that manages data, will hold record_t and store_t.
+
+#include <stddef.h>
 #include <stdint.h>
+#include "fsm.h"
 #include "sensor.h"
 
-// Note: You should define your state enum (DAY, NIGHT, FEED_PAUSE, etc.) 
-// in fsm.h, and include it here. Using an int here as a placeholder.
 typedef struct {
     reading_t reading;
-    int state;               // The state of the aquarium at this moment
-    uint32_t status_word;    // The packed status word
+    state_t state;
+    uint32_t status_word;
 } record_t;
 
-// Opaque type declaration: callers only see the pointer, never the struct internals
 typedef struct store store_t;
 
-// Example function prototypes you will need to implement in store.c
+// Takes: nothing.
+// Returns: a new, empty store_t, or NULL if memory runs out.
 store_t *store_create(void);
+
+// Takes: pointer to store_t (may be NULL).
+// Returns: nothing. Frees all nodes and the store itself.
 void store_destroy(store_t *s);
-// Add other prototypes like insert, find by key, etc., as required by the project sheet
+
+// Takes: pointer to store_t and pointer to a record_t to copy in.
+// Returns: 0 on success, or -1 if s or rec is NULL or memory runs out.
+// Keys by 1%-quantized rh_pct; smaller keys go left, equal or greater go right.
+int store_insert(store_t *s, const record_t *rec);
+
+// Takes: pointer to store_t and a target humidity value.
+// Returns: pointer to the first matching record_t (by 1%-quantized rh_pct), or NULL.
+const record_t *store_find_by_key(const store_t *s, float rh_target);
+
+// Takes: pointer to store_t, callback function, and user context pointer `ctx`.
+// Performs an in-order traversal, calling callback(&rec, ctx) for each record.
+void store_walk(const store_t *s, void (*callback)(const record_t *, void *), void *ctx);
+
+// Takes: pointer to store_t (may be NULL).
+// Returns: number of stored records, or 0 if s is NULL.
+size_t store_count(const store_t *s);
+
+// Takes: pointer to store_t (may be NULL).
+// Returns: height of the BST (0 if empty or NULL, 1 for a single node).
+size_t store_height(const store_t *s);
 
 #endif
