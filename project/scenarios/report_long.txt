@@ -1,0 +1,10 @@
+start 1791273600
+# Scenario 6: 36-tick run for --report (two cold intervals + S5 > 95%RH)
+# tick temp rh switches
+0  25.0 70.0 0x1
+5  23.5 80.0 0x1
+10 25.0 96.5 0x1
+20 25.0 95.0 0x1
+25 23.2 85.0 0x1
+30 25.0 75.0 0x1
+35 25.0 70.0 0x1

@@ -1,0 +1,11 @@
+2026-10-06 08:00:00 state=DAY temp=25.0 rh=95.0 leds=0x6 status=0x00000031
+2026-10-06 08:00:01 state=DAY temp=24.5 rh=95.0 leds=0x6 status=0x00000031
+2026-10-06 08:00:02 state=DAY temp=24.0 rh=95.0 leds=0x7 status=0x00000039
+2026-10-06 08:00:03 state=DAY temp=23.0 rh=95.0 leds=0x7 status=0x00000039
+2026-10-06 08:00:04 state=DAY temp=25.5 rh=95.0 leds=0x6 status=0x00000031
+2026-10-06 08:00:05 state=DAY temp=28.0 rh=95.0 leds=0x6 status=0x00000031
+2026-10-06 08:00:06 state=ALARM temp=28.1 rh=95.1 leds=0xE status=0x000000F5
+2026-10-06 08:00:07 state=DAY temp=25.0 rh=95.1 leds=0x6 status=0x00000031
+2026-10-06 08:00:08 state=ALARM temp=22.9 rh=95.0 leds=0xE status=0x000000F5
+2026-10-06 08:00:09 state=DAY temp=25.0 rh=95.0 leds=0x6 status=0x00000031
+2026-10-06 08:00:10 state=DAY temp=25.0 rh=95.0 leds=0x6 status=0x00000031

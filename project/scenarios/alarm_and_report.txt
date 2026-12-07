@@ -1,0 +1,12 @@
+# Low-temp alarm, failed/successful ACK, Q6 cold readings, and S5 high RH
+start 1791273600
+
+# tick  temp_c  rh_pct  switches
+0       25.0    80.0    0x1
+5       23.8    96.0    0x1
+10      22.5    97.5    0x1
+12      22.5    97.5    0x9
+15      23.5    95.0    0x9
+16      23.5    95.0    0x1
+20      24.8    88.0    0x1
+25      25.2    85.0    0x1

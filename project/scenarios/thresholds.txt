@@ -1,0 +1,14 @@
+start 1791273600
+# Scenario 3: Exact temperature and humidity thresholds
+# tick temp rh switches
+0  25.0 95.0 0x1
+1  24.5 95.0 0x1
+2  24.0 95.0 0x1
+3  23.0 95.0 0x1
+4  25.5 95.0 0x1
+5  28.0 95.0 0x1
+6  28.1 95.1 0x1
+7  25.0 95.1 0x9
+8  22.9 95.0 0x1
+9  25.0 95.0 0x9
+10 25.0 95.0 0x1
