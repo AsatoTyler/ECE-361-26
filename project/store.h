@@ -14,6 +14,10 @@ typedef struct {
 
 typedef struct store store_t;
 
+// Compares two records by 1%-quantized relative humidity (Key K4).
+// Returns < 0 if a < b, 0 if equal, > 0 if a > b.
+int record_compare(const record_t *a, const record_t *b);
+
 // Takes: nothing.
 // Returns: a new, empty store_t, or NULL if memory runs out.
 store_t *store_create(void);

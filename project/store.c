@@ -16,6 +16,14 @@ static int key_rh(float rh_pct) {
     return (int)rh_pct;
 }
 
+int record_compare(const record_t *a, const record_t *b) {
+    int ka = key_rh(a->reading.rh_pct);
+    int kb = key_rh(b->reading.rh_pct);
+    if (ka < kb) return -1;
+    if (ka > kb) return 1;
+    return 0;
+}
+
 static void free_nodes(struct node *n) {
     if (n == NULL) {
         return;
